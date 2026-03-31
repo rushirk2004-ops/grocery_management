@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order QR Code</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 20px;
+        }
+        #qrContainer img {
+            margin-top: 10px;
+            width: 200px;
+            height: 200px;
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <h2>Enter Order ID to Get QR Code</h2>
+    <form id="orderForm">
+        <input type="text" id="orderId" placeholder="Enter Order ID" required>
+        <button type="submit">Get QR Code</button>
+    </form>
+    
+    <div id="qrContainer"></div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const orderForm = document.getElementById("orderForm");
+            const qrContainer = document.getElementById("qrContainer");
+            const submitButton = orderForm.querySelector("button");
+
+            orderForm.addEventListener("submit", async function (event) {
+                event.preventDefault();
+
+                const orderId = document.getElementById("orderId").value.trim();
+                if (!orderId) {
+                    alert("Please enter an Order ID");
+                    return;
+                }
+
+                submitButton.disabled = true;
+                submitButton.textContent = "Loading...";
+
+                try {
+                    const response = await fetch(`http://127.0.0.1:5000/getOrderDetails?order_id=${orderId}`);
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        // Ensure the qr_code_url is correct (static URL)
+                        const qrCodeUrl = `http://127.0.0.1:5000/${data.qr_code_url}`;
+
+                        qrContainer.innerHTML = `
+                            <h3>Order ID: ${data.order_id}</h3>
+                            <p>Total Amount: ₹${data.total}</p>
+                            <a href="${qrCodeUrl}" target="_blank">
+                                <img src="${qrCodeUrl}" alt="QR Code" />
+                            </a>
+                            <p><small>Click the QR code to open in a new tab</small></p>
+                        `;
+                    } else {
+                        qrContainer.innerHTML = `<p style="color: red;">Error: ${data.error}</p>`;
+                    }
+                } catch (error) {
+                    console.error("Error fetching QR code:", error);
+                    qrContainer.innerHTML = `<p style="color: red;">Failed to fetch QR code</p>`;
+                } finally {
+                    submitButton.disabled = false;
+                    submitButton.textContent = "Get QR Code";
+                }
+            });
+        });
+    </script>
+</body>
+</html>

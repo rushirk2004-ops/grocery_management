@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order QR Code</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script> <!-- Razorpay Checkout Script -->
+</head>
+<body>
+    <h1>Order QR Code</h1>
+    <div>
+        <label for="order_id">Enter Order ID: </label>
+        <input type="text" id="order_id" name="order_id" placeholder="Enter Order ID">
+        <button id="getOrderDetailsBtn">Get Order Details</button>
+    </div>
+    
+    <div id="orderDetails" style="margin-top: 20px;">
+        <h3>Order Details:</h3>
+        <p id="orderTotal"></p>
+        <img id="qrCodeImage" alt="QR Code" style="margin-top: 20px; width: 200px; height: 200px;">
+    </div>
+
+    <!-- Pay Now Button for Payment -->
+    <button id="payNowBtn" style="margin-top: 20px; display:none;">Pay Now</button>
+
+    <script>
+        $(document).ready(function() {
+            // On button click, fetch order details
+            $('#getOrderDetailsBtn').on('click', function() {
+                var orderId = $('#order_id').val();
+
+                // Check if order_id is not empty
+                if(orderId) {
+                    $.ajax({
+                        url: `http://127.0.0.1:5000/getOrderDetails?order_id=${orderId}`,
+                        type: 'GET',
+                        dataType: 'json',
+                        success: function(response) {
+                            if (response.error) {
+                                alert(response.error);
+                                return;
+                            }
+
+                            // Display order total
+                            $('#orderTotal').text(`Total: ₹${response.total}`);
+
+                            // Set the QR code image
+                            var qrCodeImage = `data:image/png;base64,${response.qr_code_data}`;
+                            $('#qrCodeImage').attr('src', qrCodeImage);
+
+                            // Enable and display the Pay Now button, storing necessary data
+                            $('#payNowBtn').data('amount', response.total);
+                            $('#payNowBtn').data('order_id', orderId);
+                            $('#payNowBtn').show();  // Show the Pay Now button
+                        },
+                        error: function() {
+                            alert("Something went wrong. Please try again.");
+                        }
+                    });
+                } else {
+                    alert("Please enter an order ID.");
+                }
+            });
+
+            // Handle payment when Pay Now button is clicked
+            $('#payNowBtn').on('click', function() {
+                var orderId = $(this).data('order_id');  // Get order ID
+                var amount = $(this).data('amount');  // Get amount to pay
+
+                if(orderId && amount) {
+                    // Create the payment order on the server
+                    $.ajax({
+                        url: 'http://127.0.0.1:5000/create_payment_order',  // Backend route for payment creation
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify({ order_id: orderId, amount: amount }),
+                        success: function(response) {
+                            if(response.error) {
+                                alert(response.error);
+                                return;
+                            }
+
+                            // Prepare Razorpay payment options
+                            var razorpayOptions = {
+                                key: "your_api_key",  // Replace with your Razorpay API key
+                                amount: response.amount * 100,  // Amount in paise (100 paise = 1 INR)
+                                currency: response.currency,
+                                name: "Your Company Name",  // Optional: Your company or product name
+                                description: "Order Payment",  // Optional: Description of the order
+                                order_id: response.order_id,  // Razorpay order ID returned from backend
+                                handler: function(paymentResponse) {
+                                    // Handle the success response here
+                                    alert("Payment Successful! Payment ID: " + paymentResponse.razorpay_payment_id);
+                                },
+                                prefill: {
+                                    name: "Customer Name",  // Optional: Prefill customer details
+                                    email: "customer@example.com",
+                                    contact: "9999999999"
+                                },
+                                theme: {
+                                    color: "#F37254"  // Optional: Custom theme color
+                                }
+                            };
+
+                            // Open Razorpay checkout window
+                            var razorpayCheckout = new Razorpay(razorpayOptions);
+                            razorpayCheckout.open();  // Trigger payment
+                        },
+                        error: function() {
+                            alert("Something went wrong while creating the payment order. Please try again.");
+                        }
+                    });
+                } else {
+                    alert("Order ID and Amount are required.");
+                }
+            });
+        });
+    </script>
+</body>
+</html>

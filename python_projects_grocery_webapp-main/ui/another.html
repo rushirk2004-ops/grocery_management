@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order QR Code</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 20px;
+        }
+        #qrContainer img {
+            margin-top: 10px;
+            width: 200px;
+            height: 200px;
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <h2>Enter Order ID to Get QR Code</h2>
+    <form id="orderForm">
+        <input type="text" id="orderId" placeholder="Enter Order ID" required>
+        <button type="submit">Get QR Code</button>
+    </form>
+    
+    <div id="qrContainer"></div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const orderForm = document.getElementById("orderForm");
+            const qrContainer = document.getElementById("qrContainer");
+            const submitButton = orderForm.querySelector("button");
+
+            orderForm.addEventListener("submit", async function (event) {
+                event.preventDefault();
+
+                const orderId = document.getElementById("orderId").value.trim();
+                if (!orderId) {
+                    alert("Please enter an Order ID");
+                    return;
+                }
+
+                submitButton.disabled = true;
+                submitButton.textContent = "Loading...";
+
+                try {
+                    const response = await fetch(`http://127.0.0.1:5000/getOrderDetails?order_id=${orderId}`);
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        console.log('API Response:', data);  // Log the API response for debugging
+
+                        // Create a data URI for the QR code image from base64 data
+                        const qrCodeBase64 = `data:image/png;base64,${data.qr_code_data}`;
+
+                        // Update the HTML to show the QR code and details
+                        qrContainer.innerHTML = `
+                            <h3>Order ID: ${data.order_id}</h3>
+                            <p>Total Amount: ₹${data.total}</p>
+                            <p>Click the QR code to view in a new tab:</p>
+                            <a href="${qrCodeBase64}" target="_blank">
+                                <img src="${qrCodeBase64}" alt="QR Code" />
+                            </a>
+                            <p><small>Click the image above to open the QR code in a new tab</small></p>
+                        `;
+                    } else {
+                        console.error("Error fetching QR code:", data.error);  // Log the error response
+                        qrContainer.innerHTML = `
+                            <p style="color: red;">Error: ${data.error}</p>
+                        `;
+                    }
+                } catch (error) {
+                    console.error("Error fetching QR code:", error);
+                    qrContainer.innerHTML = `
+                        <p style="color: red;">Failed to fetch QR code</p>
+                    `;
+                } finally {
+                    submitButton.disabled = false;
+                    submitButton.textContent = "Get QR Code";
+                }
+            });
+        });
+    </script>
+</body>
+</html>
