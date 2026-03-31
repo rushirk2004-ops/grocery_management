@@ -1,5 +1,5 @@
 try {
-    const response = await fetch(`http://127.0.0.1:5000/getOrderDetails?order_id=${orderId}`);
+    const response = await fetch(`https://grocery-backend-ok4z.onrender.com/getOrderDetails?order_id=${orderId}`);
     const data = await response.json();
 
     if (response.ok) {
