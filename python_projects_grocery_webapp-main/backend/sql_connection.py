@@ -10,7 +10,7 @@ def get_sql_connection():
     if __cnx is None:
         __cnx = mysql.connector.connect(
             user=os.environ.get('DB_USER', 'root'),
-            password=os.environ.get('DB_PASSWORD', ''),
+            password=os.environ.get('', ''),
             host=os.environ.get('DB_HOST', 'localhost'),
             port=int(os.environ.get('DB_PORT', 3306)),
             database=os.environ.get('DB_NAME', 'glocery_store'),
